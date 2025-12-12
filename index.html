@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kitsu Explorer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <h1 class="brand">Kitsu Explorer</h1>
+    <form id="search-form" class="search">
+      <input id="search-input" type="text" placeholder="Search anime..." aria-label="Search anime" />
+      <button type="submit">Search</button>
+    </form>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <div class="pager">
+        <button id="prev-btn" disabled>Prev</button>
+        <button id="next-btn">Next</button>
+      </div>
+      <div class="status-filter">
+        <label>
+          <select id="status-filter">
+            <option value="">Library filter</option>
+            <option value="planning">Planning</option>
+            <option value="current">Current</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <button id="show-library">Show library</button>
+      </div>
+    </section>
+
+    <section id="results" class="grid" aria-live="polite"></section>
+  </main>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-content">
+      <button id="modal-close" class="close" aria-label="Close">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <small>Powered by Kitsu API (demo)</small>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
