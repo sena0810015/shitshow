@@ -93,7 +93,7 @@ function buildActions(id) {
   const wrap = document.createElement('div');
   wrap.className = 'actions';
 
-  ['planning', 'current', 'finished'].forEach(s => {
+  ['Planning', 'Current', 'Finished'].forEach(s => {
     const btn = document.createElement('button');
     btn.className = `action-btn${libraryCache[id] === s ? ' active' : ''}`;
     btn.textContent = s;
