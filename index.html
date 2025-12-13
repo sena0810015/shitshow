@@ -3,51 +3,78 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Kitsu Explorer</title>
+  <title>Anime & Manga Searcher</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="header">
-    <h1 class="brand">Kitsu Explorer</h1>
-    <form id="search-form" class="search">
-      <input id="search-input" type="text" placeholder="Search anime..." aria-label="Search anime" />
-      <button type="submit">Search</button>
+  <header class="header" role="banner">
+    <h1 class="brand">Anime & Manga Searcher</h1>
+
+    <form id="search-form" class="search" role="search" aria-label="Search anime or manga">
+      <input id="search-input" type="search" placeholder="Search..." aria-label="Search anime or manga" />
+      <select id="type-select" aria-label="Type">
+        <option value="anime">Anime</option>
+        <option value="manga">Manga</option>
+      </select>
+
+      <select id="genre-filter" aria-label="Genre filter">
+        <option value="">All Genres</option>
+        <option value="action">Action</option>
+        <option value="comedy">Comedy</option>
+        <option value="drama">Drama</option>
+        <option value="fantasy">Fantasy</option>
+        <option value="romance">Romance</option>
+        <option value="sci-fi">Sci-Fi</option>
+        <option value="slice-of-life">Slice of Life</option>
+      </select>
+
+      <button type="submit" class="btn-primary">Search</button>
+      <button type="button" id="clear-filters" class="btn-ghost">Clear</button>
     </form>
+
+    <div class="header-actions">
+      <button id="theme-toggle" class="theme-btn" aria-pressed="false" title="Toggle theme">🌙</button>
+    </div>
   </header>
 
-  <main class="container">
-    <section class="controls">
+  <main class="container" role="main">
+    <section class="controls" aria-label="Controls">
       <div class="pager">
         <button id="prev-btn" disabled>Prev</button>
-        <button id="next-btn">Next</button>
+        <button id="next-btn" disabled>Next</button>
       </div>
+
       <div class="status-filter">
-        <label>
-          <select id="status-filter">
-            <option value="">Library filter</option>
-            <option value="planning">Planning</option>
-            <option value="current">Current</option>
-            <option value="completed">Completed</option>
-          </select>
-        </label>
-        <button id="show-library">Show library</button>
+        <label for="status-filter" class="sr-only">Library status</label>
+        <select id="status-filter" aria-label="Library filter">
+          <option value="">Library filter</option>
+          <option value="planning">Planning</option>
+          <option value="current">Current</option>
+          <option value="finished">Finished</option>
+        </select>
+        <button id="toggle-library" class="btn-ghost">Show Library</button>
+      </div>
+
+      <div class="view-toggle" role="toolbar" aria-label="View">
+        <button id="grid-view" aria-pressed="true">🔲 Grid</button>
+        <button id="list-view" aria-pressed="false">📃 List</button>
       </div>
     </section>
 
-    <section id="results" class="grid" aria-live="polite"></section>
+    <section id="results" class="grid" aria-live="polite" aria-label="Results"></section>
   </main>
 
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-content">
+    <div class="modal-content" role="document">
       <button id="modal-close" class="close" aria-label="Close">×</button>
       <div id="modal-body"></div>
     </div>
   </div>
 
-  <footer class="footer">
-    <small>Powered by Kitsu API (demo)</small>
+  <footer class="footer" role="contentinfo">
+    <small>-@Powered by Kitsu API-</small>
   </footer>
 
-  <script src="script.js"></script>
+  <script src="script.js" defer></script>
 </body>
 </html>
