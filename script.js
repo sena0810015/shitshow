@@ -1,11 +1,11 @@
-//----CONFIGURAGION---------
+// ---- CONFIGURATION ----
 const BASE = 'https://kitsu.io/api/edge';
 const headers = {
   Accept: 'application/vnd.api+json',
   'Content-Type': 'application/vnd.api+json'
 };
 
-// -------STATE------------
+// ---- STATE ----
 const state = {
   q: '',
   type: 'anime',
@@ -16,7 +16,7 @@ const state = {
   filterStatus: ''
 };
 
-// ----------------DOM------------
+// ---- DOM ----
 const els = {
   form: document.getElementById('search-form'),
   input: document.getElementById('search-input'),
@@ -40,11 +40,13 @@ const els = {
   listBtn: document.getElementById('list-view')
 };
 
-// ----------------CACHE------------
+// ---- CACHE ----
 const apiCache = new Map();
 let libraryCache = loadLibrary();
 
-// -------------HELPER------------
+// ---- HELPERS ----
+const on = (el, event, handler) => el.addEventListener(event, handler);
+
 const debounce = (fn, delay = 350) => {
   let t;
   return (...args) => {
@@ -83,63 +85,87 @@ const setPager = hasNext => {
   els.next.disabled = !hasNext;
 };
 
-// ---------------LIBRARY---------------
+const showError = msg => {
+  els.results.innerHTML = `<p class="meta">${msg}</p>`;
+};
+
+// ---- LIBRARY ----
 function updateLibrary(id, status) {
   status ? (libraryCache[id] = status) : delete libraryCache[id];
   saveLibrary();
 }
 
-function buildActions(id) {
+function buildActions(id, rerenderModal = false) {
   const wrap = document.createElement('div');
   wrap.className = 'actions';
 
   ['Planning', 'Current', 'Finished'].forEach(s => {
     const btn = document.createElement('button');
-    btn.className = `action-btn${libraryCache[id] === s ? ' active' : ''}`;
+    btn.className = 'action-btn';
     btn.textContent = s;
+
+    if (libraryCache[id] === s) btn.classList.add('active');
+
     btn.onclick = () => {
       updateLibrary(id, libraryCache[id] === s ? '' : s);
+
+      // update card list
       refresh();
+
+      // update modal buttons
+      if (rerenderModal) {
+        wrap.replaceWith(buildActions(id, true));
+      }
     };
+
     wrap.appendChild(btn);
   });
 
   return wrap;
 }
 
-// -------------------UI--------------------
+
+// ---- UI ----
 function createCard(it, savedStatus = '') {
   const a = it.attributes || {};
   const card = document.createElement('article');
   card.className = 'card';
 
-  card.innerHTML = `
-    <img class="poster" src="${getPoster(a)}" alt="${getTitle(a)}" loading="lazy">
-    <div class="card-body">
-      <h3 class="title">${getTitle(a)}</h3>
-      <p class="meta">
-        ${[
-          a.showType,
-          a.status,
-          a.averageRating && `Rating ${a.averageRating}`,
-          savedStatus && `Saved: ${savedStatus}`
-        ].filter(Boolean).join(' • ')}
-      </p>
-    </div>
-  `;
+  const img = document.createElement('img');
+  img.className = 'poster';
+  img.src = getPoster(a);
+  img.alt = getTitle(a);
+  img.loading = 'lazy';
+  img.onclick = () => openDetail(it.id);
 
-  card.querySelector('.poster').onclick = () => openDetail(it.id);
-  card.querySelector('.card-body').append(buildActions(it.id));
+  const body = document.createElement('div');
+  body.className = 'card-body';
+
+  const title = document.createElement('h3');
+  title.className = 'title';
+  title.textContent = getTitle(a);
+
+  const meta = document.createElement('p');
+  meta.className = 'meta';
+  meta.textContent = [
+    a.showType,
+    a.status,
+    a.averageRating && `Rating ${a.averageRating}`,
+    savedStatus && `Saved: ${savedStatus}`
+  ].filter(Boolean).join(' • ');
+
+  body.append(title, meta, buildActions(it.id));
+  card.append(img, body);
+
   return card;
 }
 
 function render(items, savedMap = {}) {
   els.results.innerHTML = '';
   if (!items.length) {
-    els.results.innerHTML = `<p class="meta">No results.</p>`;
+    showError('No results.');
     return;
   }
-
   const frag = document.createDocumentFragment();
   items.forEach(it => frag.appendChild(createCard(it, savedMap[it.id])));
   els.results.appendChild(frag);
@@ -149,7 +175,7 @@ function refresh() {
   state.showingLibrary ? renderLibrary() : render(state.items);
 }
 
-// ------------------SEACRCH------------------
+// ---- SEARCH ----
 const search = debounce(async () => {
   els.results.innerHTML = '<div class="skeleton"></div>'.repeat(8);
   try {
@@ -158,7 +184,6 @@ const search = debounce(async () => {
       'page[offset]': state.offset,
       sort: 'popularityRank'
     });
-
     if (state.q) params.append('filter[text]', state.q);
     if (els.genreFilter.value)
       params.append('filter[categories]', els.genreFilter.value);
@@ -170,37 +195,33 @@ const search = debounce(async () => {
     render(state.items);
     setPager(json.links?.next);
   } catch {
-    els.results.innerHTML = `<p class="meta">Failed to load data.</p>`;
+    showError('Failed to load data.');
   }
 }, 300);
 
-// ---------------LIBRARY VIEW-----------------
+// ---- LIBRARY VIEW ----
 function renderLibrary() {
   const ids = Object.keys(libraryCache).filter(
     id => !state.filterStatus || libraryCache[id] === state.filterStatus
   );
-
   if (!ids.length) {
-    els.results.innerHTML = `<p class="meta">Your library is empty.</p>`;
+    showError('Your library is empty.');
     return;
   }
-
   Promise.all(ids.map(id => fetchData(`${state.type}/${id}`)))
     .then(res => render(res.map(r => r.data), libraryCache))
-    .catch(() => (els.results.innerHTML = `<p class="meta">Error.</p>`));
+    .catch(() => showError('Error.'));
 }
 
-// ----------------MODAL--------------------
+// ---- MODAL ----
 async function openDetail(id) {
   els.modal.classList.remove('hidden');
-  els.modalBody.innerHTML = '<p class="meta">Loading...</p>';
-
+  els.modalBody.innerHTML = `<p class="meta">Loading...</p>`;
   try {
     const { data } = await fetchData(`${state.type}/${id}`);
     const a = data.attributes || {};
-
     els.modalBody.innerHTML = `
-      <h2 id="modal-title">${getTitle(a)}</h2>
+      <h2>${getTitle(a)}</h2>
       <div class="modal-body-grid">
         ${getPoster(a, 'large') ? `<img src="${getPoster(a, 'large')}" class="modal-poster">` : ''}
         <div>
@@ -213,8 +234,8 @@ async function openDetail(id) {
           <div class="synopsis">${a.synopsis || 'No synopsis available.'}</div>
         </div>
       </div>
-      <div class="actions">${buildActions(id).outerHTML}</div>
     `;
+    els.modalBody.appendChild(buildActions(id, true));
   } catch {
     els.modalBody.innerHTML = `<p class="meta">Failed to load detail.</p>`;
   }
@@ -225,89 +246,90 @@ const closeModal = () => {
   els.modalBody.innerHTML = '';
 };
 
-// --------------INIT -----------
+// ---- THEME & VIEW ----
+function setupTheme() {
+  const light = localStorage.getItem('theme') === 'light';
+  document.documentElement.classList.toggle('light', light);
+  els.themeToggle.textContent = light ? '☀️' : '🌙';
+  on(els.themeToggle, 'click', () => {
+    document.documentElement.classList.toggle('light');
+    const l = document.documentElement.classList.contains('light');
+    els.themeToggle.textContent = l ? '☀️' : '🌙';
+    localStorage.setItem('theme', l ? 'light' : 'dark');
+  });
+}
+
+function setupView() {
+  const view = localStorage.getItem('view') || 'grid';
+  els.results.className = view;
+  on(els.gridBtn, 'click', () => {
+    els.results.className = 'grid';
+    localStorage.setItem('view', 'grid');
+  });
+  on(els.listBtn, 'click', () => {
+    els.results.className = 'list';
+    localStorage.setItem('view', 'list');
+  });
+}
+// ---- INIT ----
 function init() {
-  els.form.onsubmit = e => {
+  on(els.form, 'submit', e => {
     e.preventDefault();
     state.q = els.input.value.trim();
     state.type = els.typeSelect.value;
     state.offset = 0;
     search();
-  };
+  });
 
-  //Auto-search when type changes
-  els.typeSelect.onchange = () => {
+  on(els.typeSelect, 'change', () => {
     state.type = els.typeSelect.value;
     state.offset = 0;
     search();
-  };
+  });
 
-  //Auto-search when genre changes
-  els.genreFilter.onchange = () => {
+  on(els.genreFilter, 'change', () => {
     state.offset = 0;
     search();
-  };
+  });
 
-  els.clearBtn.onclick = () => {
+  on(els.clearBtn, 'click', () => {
     els.input.value = '';
     els.genreFilter.value = '';
     state.q = '';
     state.offset = 0;
     search();
-  };
+  });
 
-  els.prev.onclick = () => {
+  on(els.prev, 'click', () => {
     if (state.offset > 0) {
       state.offset -= state.limit;
       search();
     }
-  };
+  });
 
-  els.next.onclick = () => {
+  on(els.next, 'click', () => {
     state.offset += state.limit;
     search();
-  };
+  });
 
-  els.toggleLibraryBtn.onclick = () => {
+  on(els.toggleLibraryBtn, 'click', () => {
     state.showingLibrary = !state.showingLibrary;
     refresh();
     els.toggleLibraryBtn.textContent = state.showingLibrary
       ? 'Back to Search'
       : 'Show Library';
-  };
+  });
 
-  els.statusFilter.onchange = () => {
+  on(els.statusFilter, 'change', () => {
     state.filterStatus = els.statusFilter.value;
-    state.showingLibrary && renderLibrary();
-  };
+    if (state.showingLibrary) renderLibrary();
+  });
 
-  els.modalClose.onclick = closeModal;
-  window.onkeydown = e => e.key === 'Escape' && closeModal();
+  on(els.modalClose, 'click', closeModal);
+  on(window, 'keydown', e => e.key === 'Escape' && closeModal());
 
-    // Theme
-  const light = localStorage.getItem('theme') === 'light';
-  document.documentElement.classList.toggle('light', light);
-  els.themeToggle.textContent = light ? '☀️' : '🌙';
-  els.themeToggle.onclick = () => {
-    document.documentElement.classList.toggle('light');
-    const l = document.documentElement.classList.contains('light');
-    els.themeToggle.textContent = l ? '☀️' : '🌙';
-    localStorage.setItem('theme', l ? 'light' : 'dark');
-  };
-
-  // View
-  const view = localStorage.getItem('view') || 'grid';
-  els.results.className = view;
-  els.gridBtn.onclick = () => {
-    els.results.className = 'grid';
-    localStorage.setItem('view', 'grid');
-  };
-  els.listBtn.onclick = () => {
-    els.results.className = 'list';
-    localStorage.setItem('view', 'list');
-  };
-
-  // Initial search
+  setupTheme();
+  setupView();
   search();
 }
 
